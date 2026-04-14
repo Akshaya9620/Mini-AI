@@ -2,44 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Mini AI English Assistant</title>
+<title>AI English Tutor</title>
 
 <style>
 body {
     font-family: Arial;
-    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    background: linear-gradient(135deg, #667eea, #764ba2);
     text-align: center;
-    padding: 50px;
+    padding: 40px;
 }
 
 .container {
     background: white;
     padding: 20px;
     border-radius: 15px;
-    width: 350px;
+    width: 380px;
     margin: auto;
 }
 
 button {
-    padding: 10px 20px;
-    font-size: 16px;
-    margin-top: 10px;
+    padding: 10px 15px;
+    margin: 5px;
     border: none;
     border-radius: 10px;
-    background: #007BFF;
+    background: #6c63ff;
     color: white;
     cursor: pointer;
 }
 
-button:hover {
-    background: #0056b3;
-}
-
 #chat {
-    margin-top: 20px;
     text-align: left;
     max-height: 300px;
     overflow-y: auto;
+    margin-top: 15px;
+}
+
+.summary {
+    background: #f3f3f3;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 10px;
 }
 </style>
 </head>
@@ -47,22 +49,25 @@ button:hover {
 <body>
 
 <div class="container">
-    <h2>🎤 English Learning AI</h2>
+    <h2>🎤 AI English Tutor</h2>
     <button onclick="startListening()">Speak</button>
+    <button onclick="endConversation()">End</button>
 
     <div id="chat"></div>
+    <div id="summary"></div>
 </div>
 
 <script>
 const chat = document.getElementById("chat");
+const summaryDiv = document.getElementById("summary");
 
-// Speech Recognition
+let mistakes = [];
+
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = new SpeechRecognition();
-
 recognition.lang = "en-US";
 
-// Start Listening
+// Start listening
 function startListening() {
     recognition.start();
 }
@@ -70,50 +75,100 @@ function startListening() {
 // When user speaks
 recognition.onresult = function(event) {
     let userText = event.results[0][0].transcript;
-    addMessage("You: " + userText);
 
-    let corrected = correctGrammar(userText);
-    let response = generateResponse(corrected);
+    addMessage("🧑 You: " + userText);
 
-    addMessage("AI: " + response);
+    let corrected = improveSentence(userText);
 
-    speak(response);
+    if (userText !== corrected) {
+        mistakes.push({original: userText, corrected: corrected});
+        addMessage("✍️ Correction: " + corrected);
+    }
+
+    let reply = smartReply(corrected);
+    addMessage("🤖 AI: " + reply);
+
+    speak(reply);
 };
 
-// Add chat message
+// Show message
 function addMessage(msg) {
     chat.innerHTML += "<p>" + msg + "</p>";
     chat.scrollTop = chat.scrollHeight;
 }
 
-// Basic Grammar Correction
-function correctGrammar(text) {
-    text = text.toLowerCase();
+// Better sentence improvement
+function improveSentence(text) {
+    text = text.trim();
 
-    if (text.includes("i is")) text = text.replace("i is", "I am");
-    if (text.includes("i am go")) text = text.replace("i am go", "I am going");
-    if (text.includes("he go")) text = text.replace("he go", "he goes");
-    if (text.includes("she go")) text = text.replace("she go", "she goes");
+    // Capitalize first letter
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+
+    // Basic corrections
+    text = text.replace(/\bi is\b/gi, "I am");
+    text = text.replace(/\bi am go\b/gi, "I am going");
+    text = text.replace(/\bhe go\b/gi, "He goes");
+    text = text.replace(/\bshe go\b/gi, "She goes");
+
+    // Add period if missing
+    if (!text.endsWith(".") && !text.endsWith("?")) {
+        text += ".";
+    }
 
     return text;
 }
 
-// Generate Friendly AI Response
-function generateResponse(text) {
-    if (text.includes("hello")) return "Hello! How can I help you improve your English?";
-    if (text.includes("how are you")) return "I'm doing great! How about you?";
-    if (text.includes("my name is")) return "Nice to meet you! That's a beautiful name.";
-    if (text.includes("i am learning english")) return "That's amazing! Keep practicing every day.";
+// Smarter replies
+function smartReply(text) {
+    text = text.toLowerCase();
 
-    return "That's good. Try to speak more in English, I will help you!";
+    if (text.includes("hello") || text.includes("hi"))
+        return "Hi! I'm your English tutor. Let's practice together 😊";
+
+    if (text.includes("how are you"))
+        return "I'm doing great! I'm here to help you improve your English.";
+
+    if (text.includes("my name"))
+        return "Nice to meet you! Keep speaking confidently.";
+
+    if (text.includes("what"))
+        return "That's a good question! Let me help you understand it better.";
+
+    if (text.includes("why"))
+        return "Interesting question! Let's think about it step by step.";
+
+    if (text.includes("i am learning english"))
+        return "That's wonderful! Practice daily and you will improve quickly.";
+
+    return "Good sentence! Try adding more details next time.";
 }
 
-// Speak response
+// Voice reply
 function speak(text) {
     let speech = new SpeechSynthesisUtterance(text);
     speech.lang = "en-US";
-    speech.rate = 1;
+    speech.rate = 0.95;
+    speech.pitch = 1;
     window.speechSynthesis.speak(speech);
+}
+
+// End conversation and show mistakes
+function endConversation() {
+    summaryDiv.innerHTML = "<h3>📊 Your Corrections:</h3>";
+
+    if (mistakes.length === 0) {
+        summaryDiv.innerHTML += "<p>No mistakes! Great job 👏</p>";
+        return;
+    }
+
+    mistakes.forEach(m => {
+        summaryDiv.innerHTML += `
+            <div class="summary">
+                ❌ ${m.original}<br>
+                ✅ ${m.corrected}
+            </div>
+        `;
+    });
 }
 </script>
 
